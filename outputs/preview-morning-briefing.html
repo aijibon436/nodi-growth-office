@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nodi AI — Morning Briefing</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --bg-base:#070b14;--bg-surface:#0d1526;--bg-raised:#111d35;--border-default:#1e2d4a;--border-hover:#2a3f63;
+      --text-primary:#e2e8f0;--text-secondary:#94a3b8;--text-muted:#475569;--text-disabled:#334155;
+      --accent-cyan:#00d4ff;--accent-teal:#0f9e75;--accent-purple:#7c3aed;--accent-amber:#f59e0b;--accent-red:#ef4444;--accent-gold:#f0b429;--accent-blue:#3b82f6;
+      --border-thin:0.5px solid var(--border-default);--font:'Space Grotesk',system-ui,sans-serif;--mono:'JetBrains Mono','Source Code Pro',monospace
+    }
+    html,body{height:100%;background:var(--bg-base);color:var(--text-primary);font-family:var(--font);font-size:13px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow:hidden}
+    ::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border-default);border-radius:2px}
+
+    @keyframes fadeInUp{0%{opacity:0;transform:translateY(20px)}100%{opacity:1;transform:translateY(0)}}
+    @keyframes cardIn{0%{opacity:0;transform:translateY(16px) scale(.97)}100%{opacity:1;transform:translateY(0) scale(1)}}
+    @keyframes briefPulse{0%{opacity:0}20%{opacity:1}80%{opacity:1}100%{opacity:0}}
+    @keyframes countUp{0%{opacity:0}100%{opacity:1}}
+    @keyframes greetSlide{0%{opacity:0;transform:translateY(10px)}100%{opacity:1;transform:translateY(0)}}
+
+    .briefing-screen{width:100vw;height:100vh;background:var(--bg-base);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px;overflow:hidden;position:relative}
+    .briefing-screen--dismissed{animation:fadeInUp .3s ease-in reverse both}
+    .briefing-screen--dismissed .briefing-content{animation:fadeInUp .2s ease-in reverse both}
+
+    .briefing-content{display:flex;flex-direction:column;align-items:center;gap:28px;max-width:640px;width:100%;position:relative}
+
+    /* Top: greeting and date */
+    .briefing-head{text-align:center;animation:greetSlide .5s ease-out}
+    .briefing-date{font-family:var(--mono);font-size:13px;color:var(--text-muted);margin-bottom:8px}
+    .briefing-greeting{font-weight:500;font-size:36px;color:var(--text-primary);letter-spacing:-.02em}
+    .briefing-greeting__highlight{color:var(--accent-cyan)}
+
+    /* Card grid */
+    .briefing-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+    .briefing-card{background:var(--bg-surface);border-radius:10px;border:var(--border-thin);padding:20px;animation:cardIn .4s ease-out;animation-fill-mode:backwards;transition:border-color 200ms,transform 200ms}
+    .briefing-card:hover{border-color:var(--border-hover);transform:translateY(-2px)}
+    .briefing-card--full{grid-column:1/-1}
+    .briefing-card__header{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+    .briefing-card__icon{font-size:18px;line-height:1}
+    .briefing-card__title{font-weight:500;font-size:14px;color:var(--text-primary)}
+    .briefing-card__count{font-family:var(--mono);font-weight:600;font-size:32px;letter-spacing:-.03em;margin-bottom:4px}
+    .briefing-card__items{display:flex;flex-direction:column;gap:5px}
+    .briefing-card__item{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-secondary);padding:4px 0}
+    .briefing-card__item-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+    .briefing-card__item-name{color:var(--text-primary);font-weight:500}
+    .briefing-card__item-desc{color:var(--text-muted);font-size:11px}
+    .briefing-card__sub{font-size:11px;color:var(--text-muted);margin-top:6px}
+    .briefing-card__highlight{font-weight:500}
+    .briefing-card__highlight--gold{color:var(--accent-gold)}
+    .briefing-card__highlight--cyan{color:var(--accent-cyan)}
+    .briefing-card__highlight--teal{color:var(--accent-teal)}
+    .briefing-card__highlight--red{color:var(--accent-red)}
+
+    /* Dismiss button */
+    .briefing-dismiss{margin-top:12px;animation:fadeInUp .5s ease-out .7s both}
+    .briefing-dismiss__btn{padding:12px 48px;border-radius:8px;border:1px solid var(--accent-cyan);background:transparent;color:var(--accent-cyan);font-family:var(--font);font-weight:500;font-size:15px;cursor:pointer;transition:background 200ms,transform 200ms;letter-spacing:.02em}
+    .briefing-dismiss__btn:hover{background:rgba(0,212,255,.08);transform:translateY(-1px)}
+    .briefing-dismiss__sub{font-size:11px;color:var(--text-muted);margin-top:8px;font-family:var(--mono)}
+
+    /* Pulsing dot decorations */
+    .briefing-pulse{position:absolute;top:-60px;right:-40px;width:120px;height:120px;border-radius:50%;border:0.5px solid rgba(0,212,255,.05);animation:briefPulse 4s ease-in-out infinite}
+    .briefing-pulse:nth-child(2){width:80px;height:80px;top:-40px;right:-20px;border-color:rgba(240,180,41,.04);animation-delay:1.5s}
+  </style>
+</head>
+<body>
+<div class="briefing-screen" id="briefingScreen">
+  <div class="briefing-pulse"></div>
+  <div class="briefing-pulse"></div>
+
+  <div class="briefing-content" id="briefingContent">
+    <!-- Greeting -->
+    <div class="briefing-head">
+      <div class="briefing-date">Wednesday, April 29, 2026</div>
+      <div class="briefing-greeting">
+        Good morning, <span class="briefing-greeting__highlight">Jibon</span>
+      </div>
+      <div style="font-size:13px;color:var(--text-muted);margin-top:4px">Your control room is ready. Here's what happened while you were away.</div>
+    </div>
+
+    <!-- Cards Grid -->
+    <div class="briefing-cards">
+      <!-- Overnight Activity -->
+      <div class="briefing-card" style="animation-delay:.15s">
+        <div class="briefing-card__header">
+          <span class="briefing-card__icon">🌙</span>
+          <span class="briefing-card__title">Overnight Activity</span>
+        </div>
+        <div class="briefing-card__items">
+          <div class="briefing-card__item">
+            <div class="briefing-card__item-dot" style="background:var(--accent-cyan)"></div>
+            <span class="briefing-card__item-name">Sara</span>
+            <span class="briefing-card__item-desc">closed 3 conversations</span>
+          </div>
+          <div class="briefing-card__item">
+            <div class="briefing-card__item-dot" style="background:var(--accent-teal)"></div>
+            <span class="briefing-card__item-name">Zara</span>
+            <span class="briefing-card__item-desc">sent 42 outreach emails</span>
+          </div>
+          <div class="briefing-card__item">
+            <div class="briefing-card__item-dot" style="background:var(--accent-purple)"></div>
+            <span class="briefing-card__item-name">Nova</span>
+            <span class="briefing-card__item-desc">qualified 8 new leads</span>
+          </div>
+          <div class="briefing-card__item">
+            <div class="briefing-card__item-dot" style="background:var(--accent-amber)"></div>
+            <span class="briefing-card__item-name">Vega</span>
+            <span class="briefing-card__item-desc">completed FinTech report</span>
+          </div>
+        </div>
+        <div class="briefing-card__sub">
+          <span class="briefing-card__highlight--teal">12</span> conversations handled · <span class="briefing-card__highlight--cyan">247</span> total messages
+        </div>
+      </div>
+
+      <!-- Replies Received -->
+      <div class="briefing-card" style="animation-delay:.22s">
+        <div class="briefing-card__header">
+          <span class="briefing-card__icon">📬</span>
+          <span class="briefing-card__title">Replies Received</span>
+        </div>
+        <div class="briefing-card__count" style="color:var(--accent-cyan)">18</div>
+        <div class="briefing-card__items">
+          <div class="briefing-card__item">
+            <div class="briefing-card__item-dot" style="background:var(--accent-teal)"></div>
+            <span class="briefing-card__item-name">Michael Chen</span>
+            <span class="briefing-card__item-desc">"Let's schedule a call"</span>
+          </div>
+          <div class="briefing-card__item">
+            <div class="briefing-card__item-dot" style="background:var(--accent-cyan)"></div>
+            <span class="briefing-card__item-name">Sarah Johnson</span>
+            <span class="briefing-card__item-desc">"Demo confirmed for 10am"</span>
+          </div>
+          <div class="briefing-card__item">
+            <div class="briefing-card__item-dot" style="background:var(--accent-amber)"></div>
+            <span class="briefing-card__item-name">David Park</span>
+            <span class="briefing-card__item-desc">Requested pricing tier info</span>
+          </div>
+        </div>
+        <div class="briefing-card__sub">
+          <span class="briefing-card__highlight--teal">8</span> need responses · avg reply time <span class="briefing-card__highlight--cyan">1.2s</span>
+        </div>
+      </div>
+
+      <!-- Decisions Needed (full width) -->
+      <div class="briefing-card briefing-card--full" style="animation-delay:.3s">
+        <div class="briefing-card__header">
+          <span class="briefing-card__icon">⚡</span>
+          <span class="briefing-card__title">Decisions Needed</span>
+        </div>
+        <div class="briefing-card__items">
+          <div class="briefing-card__item">
+            <div class="briefing-card__item-dot" style="background:var(--accent-red)"></div>
+            <span style="font-size:12px;color:var(--text-primary);font-weight:500">Lisa Torres escalation</span>
+            <span style="margin-left:auto;font-size:10px;color:var(--accent-red);font-family:var(--mono)">HIGH</span>
+          </div>
+          <div style="font-size:11px;color:var(--text-muted);margin:-2px 0 0 13px">Orion blocked · Prospect requested human conversation</div>
+
+          <div class="briefing-card__item" style="margin-top:4px">
+            <div class="briefing-card__item-dot" style="background:var(--accent-amber)"></div>
+            <span style="font-size:12px;color:var(--text-primary);font-weight:500">Approve David Park pricing proposal</span>
+            <span style="margin-left:auto;font-size:10px;color:var(--accent-amber);font-family:var(--mono)">MEDIUM</span>
+          </div>
+          <div style="font-size:11px;color:var(--text-muted);margin:-2px 0 0 13px">Custom pricing for 50+ seats request</div>
+
+          <div class="briefing-card__item" style="margin-top:4px">
+            <div class="briefing-card__item-dot" style="background:var(--accent-teal)"></div>
+            <span style="font-size:12px;color:var(--text-primary);font-weight:500">Review Nova's demo script for 10am</span>
+            <span style="margin-left:auto;font-size:10px;color:var(--accent-teal);font-family:var(--mono)">LOW</span>
+          </div>
+          <div style="font-size:11px;color:var(--text-muted);margin:-2px 0 0 13px">Sarah Johnson demo in 2 hours</div>
+        </div>
+      </div>
+
+      <!-- Top Priority -->
+      <div class="briefing-card briefing-card--full" style="animation-delay:.38s">
+        <div class="briefing-card__header">
+          <span class="briefing-card__icon">🎯</span>
+          <span class="briefing-card__title">Top Priority Today</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;padding:4px 0">
+          <div style="width:4px;height:32px;border-radius:2px;background:var(--accent-gold);flex-shrink:0"></div>
+          <div>
+            <div style="font-weight:500;font-size:15px;color:var(--text-primary)">TechFlow (Michael Chen) — Close Deal</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:2px">Proposal sent, awaiting response. Deal value: <span class="briefing-card__highlight--teal">$12k ARR</span>. Sara recommends a follow-up call at 11am.</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:8px;padding-top:8px;border-top:var(--border-thin)">
+          <span style="font-size:10px;color:var(--text-muted);background:var(--bg-raised);padding:2px 6px;border-radius:3px;border:0.5px solid var(--border-default)">✓ Sara ready</span>
+          <span style="font-size:10px;color:var(--text-muted);background:var(--bg-raised);padding:2px 6px;border-radius:3px;border:0.5px solid var(--border-default)">📄 Case study attached</span>
+          <span style="font-size:10px;color:var(--text-muted);background:var(--bg-raised);padding:2px 6px;border-radius:3px;border:0.5px solid var(--border-default)">⏰ 11:00 AM UTC</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dismiss Button -->
+    <div class="briefing-dismiss">
+      <button class="briefing-dismiss__btn" onclick="dismissBriefing()">Start Your Day →</button>
+      <div class="briefing-dismiss__sub">33 agents ready · 142 tasks queued · 12 active conversations</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function dismissBriefing() {
+    const screen = document.getElementById('briefingScreen');
+    const content = document.getElementById('briefingContent');
+    screen.classList.add('briefing-screen--dismissed');
+    content.style.pointerEvents = 'none';
+    setTimeout(() => {
+      screen.innerHTML = `
+        <div style="text-align:center;animation:fadeInUp .3s ease-out">
+          <div style="font-size:48px;margin-bottom:12px">🚀</div>
+          <div style="font-family:var(--font);font-weight:500;font-size:24px;color:var(--text-primary);margin-bottom:8px">Control Room is Live</div>
+          <div style="font-size:13px;color:var(--text-muted);margin-bottom:24px">All systems nominal. Your agents are working.</div>
+          <div style="display:flex;gap:20px;justify-content:center">
+            <div><div style="font-family:var(--mono);font-size:20px;color:var(--accent-cyan)">33</div><div style="font-size:11px;color:var(--text-muted)">Agents</div></div>
+            <div><div style="font-family:var(--mono);font-size:20px;color:var(--accent-teal)">142</div><div style="font-size:11px;color:var(--text-muted)">Tasks</div></div>
+            <div><div style="font-family:var(--mono);font-size:20px;color:var(--accent-amber)">18</div><div style="font-size:11px;color:var(--text-muted)">Replies</div></div>
+          </div>
+        </div>
+      `;
+    }, 350);
+  }
+</script>
+</body>
+</html>

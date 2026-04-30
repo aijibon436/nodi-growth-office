@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nodi AI — Finance Desk</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --bg-base:#070b14;--bg-surface:#0d1526;--bg-raised:#111d35;--border-default:#1e2d4a;--border-hover:#2a3f63;
+      --text-primary:#e2e8f0;--text-secondary:#94a3b8;--text-muted:#475569;--text-disabled:#334155;
+      --accent-cyan:#00d4ff;--accent-teal:#0f9e75;--accent-purple:#7c3aed;--accent-amber:#f59e0b;--accent-red:#ef4444;--accent-gold:#f0b429;--accent-blue:#3b82f6;
+      --border-thin:0.5px solid var(--border-default);--font:'Space Grotesk',system-ui,sans-serif;--mono:'JetBrains Mono','Source Code Pro',monospace
+    }
+    html,body{height:100%;background:var(--bg-base);color:var(--text-primary);font-family:var(--font);font-size:13px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow:hidden}
+    ::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border-default);border-radius:2px}
+    @keyframes heroEnter{0%{opacity:0;transform:translateY(20px) scale(.95)}100%{opacity:1;transform:translateY(0) scale(1)}}
+    @keyframes slideUp{0%{opacity:0;transform:translateY(12px)}100%{opacity:1;transform:translateY(0)}}
+    @keyframes barGrow{0%{transform:scaleY(0);opacity:0}100%{transform:scaleY(1);opacity:1}}
+    @keyframes counter{0%{opacity:0}100%{opacity:1}}
+    @keyframes numberSlide{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:translateY(0)}}
+
+    .shell{display:grid;grid-template-areas:"topbar topbar" "main right";grid-template-columns:1fr 340px;grid-template-rows:52px 1fr;height:100vh;width:100vw}
+    .top-bar{grid-area:topbar;display:flex;align-items:center;justify-content:space-between;height:52px;padding:0 20px;border-bottom:var(--border-thin);background:var(--bg-base);z-index:100}
+    .top-bar__left{display:flex;align-items:center;gap:20px}
+    .top-bar__logo{display:flex;align-items:center;gap:8px;font-weight:500;font-size:15px;color:var(--text-primary);letter-spacing:-.02em}
+    .top-bar__logo-dot{width:8px;height:8px;border-radius:50%;background:var(--accent-cyan);box-shadow:0 0 6px rgba(0,212,255,.4)}
+    .top-bar__right{display:flex;align-items:center;gap:16px}
+    .top-bar__status-dot{width:6px;height:6px;border-radius:50%;background:var(--accent-teal);box-shadow:0 0 4px rgba(15,158,117,.4)}
+    .top-bar__status-label{font-size:11px;color:var(--text-muted)}
+    .top-bar__time{font-family:var(--mono);font-size:12px;color:var(--text-muted)}
+
+    .main-view{grid-area:main;overflow-y:auto;overflow-x:hidden;padding:20px;background:var(--bg-base);display:flex;flex-direction:column;gap:16px}
+
+    .section-header{display:flex;align-items:center;justify-content:space-between}
+    .section-header__left{display:flex;align-items:center;gap:12px}
+    .section-label{font-weight:500;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted)}
+    .section-header__title{font-weight:500;font-size:22px;color:var(--text-primary);margin:0}
+    .section-header__count{font-family:var(--mono);font-size:12px;color:var(--text-secondary);background:var(--bg-surface);padding:2px 8px;border-radius:4px;border:var(--border-thin)}
+    .section-header__btn{padding:6px 12px;border-radius:4px;border:var(--border-thin);background:transparent;color:var(--text-secondary);font-family:var(--font);font-size:12px;cursor:pointer;transition:150ms}
+    .section-header__btn:hover{border-color:var(--border-hover);color:var(--text-primary)}
+
+    /* Hero Savings */
+    .hero-savings{background:var(--bg-surface);border-radius:12px;border:var(--border-thin);padding:28px 32px;display:flex;align-items:center;justify-content:space-between;animation:heroEnter .4s ease-out}
+    .hero-savings__left{display:flex;flex-direction:column;gap:4px}
+    .hero-savings__label{font-size:12px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em}
+    .hero-savings__number{font-family:var(--mono);font-weight:600;font-size:48px;color:var(--accent-teal);letter-spacing:-.03em;animation:numberSlide .5s ease-out .2s both}
+    .hero-savings__sub{font-size:14px;color:var(--text-secondary)}
+    .hero-savings__right{text-align:right;display:flex;flex-direction:column;gap:4px}
+    .hero-savings__stat{font-family:var(--mono);font-weight:500;font-size:28px;color:var(--text-primary);letter-spacing:-.02em}
+    .hero-savings__stat-label{font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em}
+
+    /* Cost Breakdown */
+    .cost-breakdown{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .cost-card{padding:16px;border-radius:8px;border:var(--border-thin);background:var(--bg-surface);animation:slideUp .3s ease-out;animation-fill-mode:backwards}
+    .cost-card:nth-child(1){animation-delay:.1s}
+    .cost-card:nth-child(2){animation-delay:.15s}
+    .cost-card__label{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);margin-bottom:6px}
+    .cost-card__items{display:flex;flex-direction:column;gap:8px}
+    .cost-row{display:flex;justify-content:space-between;align-items:center;font-size:12px}
+    .cost-row__name{color:var(--text-secondary);display:flex;align-items:center;gap:6px}
+    .cost-row__dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+    .cost-row__value{font-family:var(--mono);font-weight:500;color:var(--text-primary)}
+    .cost-row__value--ai{color:var(--accent-teal)}
+    .cost-row__value--human{color:var(--accent-amber)}
+    .cost-total{margin-top:8px;padding-top:8px;border-top:var(--border-thin);display:flex;justify-content:space-between;font-weight:500;font-size:13px}
+    .cost-total__label{color:var(--text-primary)}
+    .cost-total__value{font-family:var(--mono);color:var(--accent-teal)}
+
+    /* Comparison table */
+    .comp-table{border-radius:8px;border:var(--border-thin);overflow:hidden;background:var(--bg-surface);animation:slideUp .3s ease-out .2s both}
+    .comp-table__header{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;padding:10px 16px;border-bottom:var(--border-thin);font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);font-weight:500}
+    .comp-table__row{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;padding:9px 16px;border-bottom:0.5px solid var(--border-default);font-size:12px;transition:background 150ms;animation:slideUp .25s ease-out;animation-fill-mode:backwards}
+    .comp-table__row:last-child{border-bottom:none}
+    .comp-table__row:hover{background:var(--bg-raised)}
+    .comp-table__name{color:var(--text-primary)}
+    .comp-table__ai{color:var(--accent-teal);font-family:var(--mono);font-size:11px}
+    .comp-table__human{color:var(--accent-amber);font-family:var(--mono);font-size:11px}
+    .comp-table__savings{color:var(--accent-teal);font-family:var(--mono);font-size:11px;font-weight:500}
+
+    /* Bar Chart */
+    .chart-section{background:var(--bg-surface);border-radius:8px;border:var(--border-thin);padding:20px;animation:slideUp .3s ease-out .3s both;flex:1;display:flex;flex-direction:column}
+    .chart-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+    .chart-label{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
+    .chart-total{font-family:var(--mono);font-size:13px;color:var(--text-secondary)}
+    .chart-wrap{flex:1;display:flex;align-items:flex-end;gap:8px;min-height:120px;padding-bottom:20px}
+    .bar{flex:1;border-radius:3px;min-height:4px;transition:opacity 300ms;animation:barGrow .5s ease-out;animation-fill-mode:backwards;transform-origin:bottom;position:relative}
+    .bar:hover{opacity:.8}
+    .bar__value{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:9px;color:var(--text-muted);margin-bottom:3px;white-space:nowrap}
+    .bar__label{position:absolute;top:100%;left:50%;transform:translateX(-50%);font-family:var(--font);font-size:8px;color:var(--text-muted);margin-top:4px;white-space:nowrap}
+
+    /* Right panel */
+    .right-panel{grid-area:right;overflow-y:auto;border-left:var(--border-thin);background:var(--bg-surface);padding:20px;display:flex;flex-direction:column;gap:16px}
+    .panel-label{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);margin-bottom:6px}
+    .metrics-mini{display:flex;flex-direction:column;gap:8px}
+    .metric-mini{display:flex;justify-content:space-between;align-items:baseline;padding:6px 0}
+    .metric-mini__label{font-size:12px;color:var(--text-secondary)}
+    .metric-mini__value{font-family:var(--mono);font-weight:500;font-size:14px;color:var(--text-primary)}
+  </style>
+</head>
+<body>
+<div class="shell">
+  <!-- TOP BAR -->
+  <header class="top-bar">
+    <div class="top-bar__left">
+      <div class="top-bar__logo"><div class="top-bar__logo-dot"></div>NODI CONTROL</div>
+    </div>
+    <div class="top-bar__right">
+      <div class="top-bar__status-dot"></div>
+      <span class="top-bar__status-label">Finance Desk</span>
+      <span class="top-bar__time">00:42:17 UTC</span>
+    </div>
+  </header>
+
+  <!-- MAIN -->
+  <main class="main-view">
+    <div class="section-header">
+      <div class="section-header__left">
+        <div>
+          <div class="section-label">Cost Analysis</div>
+          <h1 class="section-header__title">Finance Desk</h1>
+        </div>
+        <span class="section-header__count">April 2026</span>
+      </div>
+      <button class="section-header__btn">📊 Export Report</button>
+    </div>
+
+    <!-- Hero Savings -->
+    <div class="hero-savings">
+      <div class="hero-savings__left">
+        <div class="hero-savings__label">Total Saved This Month</div>
+        <div class="hero-savings__number">$82,500</div>
+        <div class="hero-savings__sub">vs hiring equivalent human team</div>
+      </div>
+      <div class="hero-savings__right">
+        <div class="hero-savings__stat">33</div>
+        <div class="hero-savings__stat-label">Active Agents</div>
+        <div style="font-size:12px;color:var(--accent-teal);margin-top:6px;font-family:var(--mono)">+14% vs last month</div>
+      </div>
+    </div>
+
+    <!-- Cost Breakdown -->
+    <div class="cost-breakdown">
+      <div class="cost-card">
+        <div class="cost-card__label">AI Agent Cost</div>
+        <div class="cost-card__items">
+          <div class="cost-row">
+            <span class="cost-row__name"><div class="cost-row__dot" style="background:var(--accent-cyan)"></div>Commanders (3)</span>
+            <span class="cost-row__value cost-row__value--ai">$2,100/mo</span>
+          </div>
+          <div class="cost-row">
+            <span class="cost-row__name"><div class="cost-row__dot" style="background:var(--accent-teal)"></div>Sales (12)</span>
+            <span class="cost-row__value cost-row__value--ai">$6,000/mo</span>
+          </div>
+          <div class="cost-row">
+            <span class="cost-row__name"><div class="cost-row__dot" style="background:var(--accent-purple)"></div>Research (8)</span>
+            <span class="cost-row__value cost-row__value--ai">$4,000/mo</span>
+          </div>
+          <div class="cost-row">
+            <span class="cost-row__name"><div class="cost-row__dot" style="background:var(--accent-blue)"></div>Engineering (6)</span>
+            <span class="cost-row__value cost-row__value--ai">$3,600/mo</span>
+          </div>
+          <div class="cost-row">
+            <span class="cost-row__name"><div class="cost-row__dot" style="background:var(--accent-amber)"></div>Support (4)</span>
+            <span class="cost-row__value cost-row__value--ai">$1,600/mo</span>
+          </div>
+          <div class="cost-total">
+            <span class="cost-total__label">Total AI Cost</span>
+            <span class="cost-total__value">$17,300/mo</span>
+          </div>
+        </div>
+      </div>
+      <div class="cost-card">
+        <div class="cost-card__label">Equivalent Human Cost</div>
+        <div class="cost-card__items">
+          <div class="cost-row">
+            <span class="cost-row__name"><div class="cost-row__dot" style="background:var(--accent-cyan)"></div>VP / Director (3)</span>
+            <span class="cost-row__value cost-row__value--human">$57,000/mo</span>
+          </div>
+          <div class="cost-row">
+            <span class="cost-row__name"><div class="cost-row__dot" style="background:var(--accent-teal)"></div>Sales Reps (12)</span>
+            <span class="cost-row__value cost-row__value--human">$120,000/mo</span>
+          </div>
+          <div class="cost-row">
+            <span class="cost-row__name"><div class="cost-row__dot" style="background:var(--accent-purple)"></div>Analysts (8)</span>
+            <span class="cost-row__value cost-row__value--human">$80,000/mo</span>
+          </div>
+          <div class="cost-row">
+            <span class="cost-row__name"><div class="cost-row__dot" style="background:var(--accent-blue)"></div>Engineers (6)</span>
+            <span class="cost-row__value cost-row__value--human">$72,000/mo</span>
+          </div>
+          <div class="cost-row">
+            <span class="cost-row__name"><div class="cost-row__dot" style="background:var(--accent-amber)"></div>Support (4)</span>
+            <span class="cost-row__value cost-row__value--human">$20,000/mo</span>
+          </div>
+          <div class="cost-total">
+            <span class="cost-total__label">Total Human Cost</span>
+            <span class="cost-total__value" style="color:var(--accent-amber)">$349,000/mo</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Comparison Table -->
+    <div class="comp-table">
+      <div class="comp-table__header">
+        <span>Role / Tier</span>
+        <span>AI Cost</span>
+        <span>Human Salary</span>
+        <span>Savings</span>
+      </div>
+      <div class="comp-table__row" style="animation-delay:.1s">
+        <span class="comp-table__name">Commander (CEO-level)</span>
+        <span class="comp-table__ai">$700/agent</span>
+        <span class="comp-table__human">$19,000/agent</span>
+        <span class="comp-table__savings">96%</span>
+      </div>
+      <div class="comp-table__row" style="animation-delay:.13s">
+        <span class="comp-table__name">Sales / Outreach</span>
+        <span class="comp-table__ai">$500/agent</span>
+        <span class="comp-table__human">$10,000/agent</span>
+        <span class="comp-table__savings">95%</span>
+      </div>
+      <div class="comp-table__row" style="animation-delay:.16s">
+        <span class="comp-table__name">Research / Analysis</span>
+        <span class="comp-table__ai">$500/agent</span>
+        <span class="comp-table__human">$10,000/agent</span>
+        <span class="comp-table__savings">95%</span>
+      </div>
+      <div class="comp-table__row" style="animation-delay:.19s">
+        <span class="comp-table__name">Engineering / Data</span>
+        <span class="comp-table__ai">$600/agent</span>
+        <span class="comp-table__human">$12,000/agent</span>
+        <span class="comp-table__savings">95%</span>
+      </div>
+      <div class="comp-table__row" style="animation-delay:.22s">
+        <span class="comp-table__name">Support / Service</span>
+        <span class="comp-table__ai">$400/agent</span>
+        <span class="comp-table__human">$5,000/agent</span>
+        <span class="comp-table__savings">92%</span>
+      </div>
+    </div>
+
+    <!-- Bar Chart -->
+    <div class="chart-section">
+      <div class="chart-header">
+        <div>
+          <div class="chart-label">Daily API Burn (Last 7 Days)</div>
+        </div>
+        <span class="chart-total">Avg $35.28/day</span>
+      </div>
+      <div class="chart-wrap">
+        <div class="bar" style="height:65%;animation-delay:.1s;background:var(--accent-cyan)">
+          <span class="bar__value">$38</span>
+          <span class="bar__label">Mon</span>
+        </div>
+        <div class="bar" style="height:72%;animation-delay:.15s;background:var(--accent-teal)">
+          <span class="bar__value">$42</span>
+          <span class="bar__label">Tue</span>
+        </div>
+        <div class="bar" style="height:85%;animation-delay:.2s;background:var(--accent-cyan)">
+          <span class="bar__value">$51</span>
+          <span class="bar__label">Wed</span>
+        </div>
+        <div class="bar" style="height:58%;animation-delay:.25s;background:var(--accent-teal)">
+          <span class="bar__value">$34</span>
+          <span class="bar__label">Thu</span>
+        </div>
+        <div class="bar" style="height:48%;animation-delay:.3s;background:var(--accent-cyan)">
+          <span class="bar__value">$28</span>
+          <span class="bar__label">Fri</span>
+        </div>
+        <div class="bar" style="height:35%;animation-delay:.35s;background:var(--accent-purple)">
+          <span class="bar__value">$20</span>
+          <span class="bar__label">Sat</span>
+        </div>
+        <div class="bar" style="height:30%;animation-delay:.4s;background:var(--accent-purple)">
+          <span class="bar__value">$18</span>
+          <span class="bar__label">Sun</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- RIGHT PANEL -->
+  <aside class="right-panel">
+    <div>
+      <div class="panel-label">Monthly Overview</div>
+      <div style="padding:14px 16px;border-radius:8px;border:var(--border-thin);background:var(--bg-base)">
+        <div style="font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);margin-bottom:4px">Total API Spend</div>
+        <div style="font-family:var(--mono);font-weight:500;font-size:28px;color:var(--text-primary);letter-spacing:-.02em">$1,247</div>
+        <div style="font-size:11px;color:var(--accent-teal);margin-top:2px;font-family:var(--mono)">↓ 8% under budget</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel-label">Cost Metrics</div>
+      <div class="metrics-mini">
+        <div class="metric-mini">
+          <span class="metric-mini__label">Avg Cost / Agent</span>
+          <span class="metric-mini__value">$524</span>
+        </div>
+        <div class="metric-mini">
+          <span class="metric-mini__label">Cost / Conversation</span>
+          <span class="metric-mini__value">$0.34</span>
+        </div>
+        <div class="metric-mini">
+          <span class="metric-mini__label">Cost / Qualified Lead</span>
+          <span class="metric-mini__value">$4.20</span>
+        </div>
+        <div class="metric-mini">
+          <span class="metric-mini__label">ROI Multiplier</span>
+          <span class="metric-mini__value" style="color:var(--accent-teal)">4.8x</span>
+        </div>
+        <div class="metric-mini">
+          <span class="metric-mini__label">Break-even Days</span>
+          <span class="metric-mini__value">12 days</span>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel-label">Projections</div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div style="display:flex;justify-content:space-between;font-size:11px;padding:6px 0">
+          <span style="color:var(--text-muted)">50 agents</span>
+          <span style="color:var(--text-primary);font-family:var(--mono)">$125k saved/mo</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;padding:6px 0">
+          <span style="color:var(--text-muted)">100 agents</span>
+          <span style="color:var(--text-primary);font-family:var(--mono)">$250k saved/mo</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;padding:6px 0">
+          <span style="color:var(--text-muted)">500 agents</span>
+          <span style="color:var(--text-primary);font-family:var(--mono)">$1.25M saved/mo</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:auto;padding-top:12px;border-top:var(--border-thin)">
+      <div class="panel-label">Quick Actions</div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <button style="width:100%;padding:7px;border-radius:4px;border:var(--border-thin);background:transparent;color:var(--text-secondary);font-family:var(--font);font-size:11px;cursor:pointer;text-align:center;transition:150ms" onmouseover="this.style.borderColor='var(--border-hover)';this.style.color='var(--text-primary)'" onmouseout="this.style.borderColor='';this.style.color=''">📄 Full Budget Report</button>
+        <button style="width:100%;padding:7px;border-radius:4px;border:var(--border-thin);background:transparent;color:var(--text-secondary);font-family:var(--font);font-size:11px;cursor:pointer;text-align:center;transition:150ms" onmouseover="this.style.borderColor='var(--border-hover)';this.style.color='var(--text-primary)'" onmouseout="this.style.borderColor='';this.style.color=''">📊 Project Cost Analysis</button>
+      </div>
+    </div>
+  </aside>
+</div>
+</body>
+</html>

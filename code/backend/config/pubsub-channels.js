@@ -1,0 +1,108 @@
+// config/pubsub-channels.js
+// Centralized Redis pub/sub channel definitions for agent communication
+// All agents use these channels to broadcast and listen for events
+
+const CHANNELS = {
+  // Code & PRs
+  PR_OPENED:       'pr.opened',
+  PR_MERGED:       'pr.merged',
+  PR_REVIEWED:     'pr.reviewed',
+
+  // Deployments
+  DEPLOY_STARTED:  'deploy.started',
+  DEPLOY_FAILED:   'deploy.failed',
+  DEPLOY_SUCCESS:  'deploy.success',
+
+  // Bugs & Quality
+  BUG_FILED:       'bug.filed',
+  BUG_FIXED:       'bug.fixed',
+  BUG_TRIAGED:     'bug.triaged',
+
+  // Agent Communication
+  AGENT_HANDOFF:   'agent.handoff',
+  AGENT_REQUEST:   'agent.request',
+  AGENT_RESPONSE:  'agent.response',
+
+  // Tasks
+  TASK_BLOCKED:    'task.blocked',
+  TASK_COMPLETED:  'task.completed',
+  TASK_ASSIGNED:   'task.assigned',
+
+  // Memory & Learning
+  MEMORY_PROMOTED: 'memory.promoted',
+  LESSON_SHARED:   'lesson.shared',
+  TRAINING_DONE:   'training.done',
+
+  // Standups
+  STANDUP_START:   'standup.start',
+  STANDUP_END:     'standup.end',
+
+  // Alerts
+  ALERT_TRIGGERED: 'alert.triggered',
+  SLOW_ENDPOINT:   'slow.endpoint',
+  CACHE_MISS:      'cache.miss',
+};
+
+// Map: which channels each agent subscribes to
+const AGENT_SUBSCRIPTIONS = {
+  frontend: [
+    CHANNELS.PR_OPENED, CHANNELS.PR_MERGED,
+    CHANNELS.DEPLOY_STARTED, CHANNELS.DEPLOY_SUCCESS, CHANNELS.DEPLOY_FAILED,
+    CHANNELS.BUG_FILED, CHANNELS.BUG_FIXED,
+    CHANNELS.AGENT_REQUEST, CHANNELS.AGENT_HANDOFF,
+    CHANNELS.TASK_ASSIGNED, CHANNELS.TASK_BLOCKED,
+    CHANNELS.STANDUP_START, CHANNELS.STANDUP_END,
+    CHANNELS.LESSON_SHARED, CHANNELS.ALERT_TRIGGERED,
+  ],
+  backend: [
+    CHANNELS.PR_OPENED, CHANNELS.PR_MERGED, CHANNELS.PR_REVIEWED,
+    CHANNELS.DEPLOY_STARTED, CHANNELS.DEPLOY_SUCCESS, CHANNELS.DEPLOY_FAILED,
+    CHANNELS.BUG_FILED, CHANNELS.BUG_FIXED, CHANNELS.BUG_TRIAGED,
+    CHANNELS.AGENT_REQUEST, CHANNELS.AGENT_HANDOFF,
+    CHANNELS.TASK_ASSIGNED, CHANNELS.TASK_BLOCKED, CHANNELS.TASK_COMPLETED,
+    CHANNELS.STANDUP_START, CHANNELS.STANDUP_END,
+    CHANNELS.SLOW_ENDPOINT, CHANNELS.CACHE_MISS,
+    CHANNELS.ALERT_TRIGGERED,
+  ],
+  qa: [
+    CHANNELS.PR_OPENED, CHANNELS.PR_MERGED,
+    CHANNELS.DEPLOY_STARTED, CHANNELS.DEPLOY_SUCCESS, CHANNELS.DEPLOY_FAILED,
+    CHANNELS.BUG_FILED, CHANNELS.BUG_FIXED, CHANNELS.BUG_TRIAGED,
+    CHANNELS.AGENT_REQUEST, CHANNELS.AGENT_HANDOFF,
+    CHANNELS.TASK_ASSIGNED, CHANNELS.TASK_COMPLETED,
+    CHANNELS.STANDUP_START, CHANNELS.STANDUP_END,
+    CHANNELS.MEMORY_PROMOTED, CHANNELS.ALERT_TRIGGERED,
+  ],
+  ux: [
+    CHANNELS.PR_OPENED, CHANNELS.PR_MERGED,
+    CHANNELS.DEPLOY_STARTED, CHANNELS.DEPLOY_SUCCESS,
+    CHANNELS.BUG_FILED,
+    CHANNELS.AGENT_REQUEST, CHANNELS.AGENT_HANDOFF,
+    CHANNELS.TASK_ASSIGNED, CHANNELS.TASK_BLOCKED,
+    CHANNELS.STANDUP_START, CHANNELS.STANDUP_END,
+    CHANNELS.LESSON_SHARED, CHANNELS.ALERT_TRIGGERED,
+  ],
+  devops: Object.values(CHANNELS),  // DevOps subscribes to ALL channels
+  pm: [
+    CHANNELS.DEPLOY_FAILED, CHANNELS.DEPLOY_STARTED, CHANNELS.DEPLOY_SUCCESS,
+    CHANNELS.BUG_FILED, CHANNELS.BUG_TRIAGED,
+    CHANNELS.AGENT_REQUEST, CHANNELS.AGENT_RESPONSE,
+    CHANNELS.TASK_BLOCKED, CHANNELS.TASK_COMPLETED, CHANNELS.TASK_ASSIGNED,
+    CHANNELS.STANDUP_START, CHANNELS.STANDUP_END,
+    CHANNELS.MEMORY_PROMOTED, CHANNELS.LESSON_SHARED,
+    CHANNELS.ALERT_TRIGGERED,
+    CHANNELS.SLOW_ENDPOINT,
+  ],
+};
+
+function createPubSubMessage(agentId, channel, description, metadata = {}) {
+  return JSON.stringify({
+    agent_id: agentId,
+    channel,
+    description,
+    metadata,
+    timestamp: new Date().toISOString(),
+  });
+}
+
+module.exports = { CHANNELS, AGENT_SUBSCRIPTIONS, createPubSubMessage };

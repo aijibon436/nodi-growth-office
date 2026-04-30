@@ -1,0 +1,1 @@
+Hi [Name], we're helping top real estate agencies automate their Messenger leads with AI so no property inquiry ever slips through the cracks. Are you open to a 5-minute call this week to see if this could work for your team?

@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nodi AI — Operations Board</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --bg-base:#070b14;--bg-surface:#0d1526;--bg-raised:#111d35;--border-default:#1e2d4a;--border-hover:#2a3f63;
+      --text-primary:#e2e8f0;--text-secondary:#94a3b8;--text-muted:#475569;--text-disabled:#334155;
+      --accent-cyan:#00d4ff;--accent-teal:#0f9e75;--accent-purple:#7c3aed;--accent-amber:#f59e0b;--accent-red:#ef4444;--accent-gold:#f0b429;--accent-blue:#3b82f6;
+      --border-thin:0.5px solid var(--border-default);--font:'Space Grotesk',system-ui,sans-serif;--mono:'JetBrains Mono','Source Code Pro',monospace
+    }
+    html,body{height:100%;background:var(--bg-base);color:var(--text-primary);font-family:var(--font);font-size:13px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow:hidden}
+    ::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border-default);border-radius:2px}
+    @keyframes cardEnter{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:translateY(0)}}
+    @keyframes columnEnter{0%{opacity:0;transform:translateX(-10px)}100%{opacity:1;transform:translateX(0)}}
+
+    .shell{display:grid;grid-template-areas:"topbar topbar" "main main";grid-template-rows:52px 1fr;height:100vh;width:100vw}
+    .top-bar{grid-area:topbar;display:flex;align-items:center;justify-content:space-between;height:52px;padding:0 20px;border-bottom:var(--border-thin);background:var(--bg-base);z-index:100}
+    .top-bar__left{display:flex;align-items:center;gap:20px}
+    .top-bar__logo{display:flex;align-items:center;gap:8px;font-weight:500;font-size:15px;color:var(--text-primary);letter-spacing:-.02em}
+    .top-bar__logo-dot{width:8px;height:8px;border-radius:50%;background:var(--accent-cyan);box-shadow:0 0 6px rgba(0,212,255,.4)}
+    .top-bar__right{display:flex;align-items:center;gap:16px}
+    .top-bar__status-dot{width:6px;height:6px;border-radius:50%;background:var(--accent-teal);box-shadow:0 0 4px rgba(15,158,117,.4)}
+    .top-bar__status-label{font-size:11px;color:var(--text-muted)}
+    .top-bar__time{font-family:var(--mono);font-size:12px;color:var(--text-muted)}
+
+    .main-view{grid-area:main;overflow:hidden;display:flex;flex-direction:column;padding:16px 20px 12px;background:var(--bg-base);gap:12px}
+
+    .section-header{display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+    .section-header__left{display:flex;align-items:center;gap:12px}
+    .section-label{font-weight:500;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted)}
+    .section-header__title{font-weight:500;font-size:22px;color:var(--text-primary);margin:0}
+    .section-header__count{font-family:var(--mono);font-size:12px;color:var(--text-secondary);background:var(--bg-surface);padding:2px 8px;border-radius:4px;border:var(--border-thin)}
+    .section-header__btn{padding:6px 12px;border-radius:4px;border:var(--border-thin);background:transparent;color:var(--text-secondary);font-family:var(--font);font-size:12px;cursor:pointer;transition:150ms}
+    .section-header__btn:hover{border-color:var(--border-hover);color:var(--text-primary)}
+
+    /* Kanban Board */
+    .kanban-board{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;flex:1;min-height:0;overflow:hidden}
+    .kanban-column{display:flex;flex-direction:column;background:var(--bg-surface);border-radius:8px;border:var(--border-thin);overflow:hidden;animation:columnEnter .25s ease-out;animation-fill-mode:backwards}
+    .kanban-column:nth-child(1){animation-delay:0s}
+    .kanban-column:nth-child(2){animation-delay:.05s}
+    .kanban-column:nth-child(3){animation-delay:.1s}
+    .kanban-column:nth-child(4){animation-delay:.15s}
+    .kanban-column:nth-child(5){animation-delay:.2s}
+
+    .kanban-column__header{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;font-weight:500;font-size:12px;text-transform:uppercase;letter-spacing:.05em;border-bottom:var(--border-thin);flex-shrink:0}
+    .kanban-column__count{font-family:var(--mono);font-size:11px;opacity:.7}
+
+    /* Column header colors */
+    .kanban-column--pending .kanban-column__header{color:var(--accent-amber);background:rgba(245,158,11,.04);border-bottom-color:rgba(245,158,11,.15)}
+    .kanban-column--inprogress .kanban-column__header{color:var(--accent-cyan);background:rgba(0,212,255,.04);border-bottom-color:rgba(0,212,255,.15)}
+    .kanban-column--done .kanban-column__header{color:var(--accent-teal);background:rgba(15,158,117,.04);border-bottom-color:rgba(15,158,117,.15)}
+    .kanban-column--blocked .kanban-column__header{color:var(--accent-red);background:rgba(239,68,68,.04);border-bottom-color:rgba(239,68,68,.15)}
+    .kanban-column--cancelled .kanban-column__header{color:var(--text-disabled);background:rgba(71,85,105,.04);border-bottom-color:rgba(71,85,105,.15)}
+
+    .kanban-column__body{flex:1;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:6px}
+
+    .task-card{padding:10px 12px;border-radius:6px;border:var(--border-thin);background:var(--bg-base);cursor:pointer;transition:border-color 150ms,background 150ms;animation:cardEnter .2s ease-out;animation-fill-mode:backwards}
+    .task-card:hover{border-color:var(--border-hover);background:var(--bg-raised)}
+    .task-card__top{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+    .priority-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+    .priority-dot--high{background:var(--accent-red);box-shadow:0 0 3px rgba(239,68,68,.4)}
+    .priority-dot--med{background:var(--accent-amber);box-shadow:0 0 3px rgba(245,158,11,.3)}
+    .priority-dot--low{background:var(--accent-teal);box-shadow:0 0 3px rgba(15,158,117,.2)}
+    .task-card__title{font-size:12px;color:var(--text-primary);flex:1}
+    .task-card__agent{display:flex;align-items:center;gap:5px;margin-top:4px;padding-top:4px;border-top:0.5px solid var(--border-default)}
+    .task-card__agent-avatar{width:18px;height:18px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:500;flex-shrink:0}
+    .task-card__agent-name{font-size:10px;color:var(--text-muted)}
+    .task-card__date{font-family:var(--mono);font-size:9px;color:var(--text-disabled);margin-left:auto}
+  </style>
+</head>
+<body>
+<div class="shell">
+  <!-- TOP BAR -->
+  <header class="top-bar">
+    <div class="top-bar__left">
+      <div class="top-bar__logo"><div class="top-bar__logo-dot"></div>NODI CONTROL</div>
+    </div>
+    <div class="top-bar__right">
+      <div class="top-bar__status-dot"></div>
+      <span class="top-bar__status-label">Operations Board</span>
+      <span class="top-bar__time">00:42:17 UTC</span>
+    </div>
+  </header>
+
+  <!-- MAIN -->
+  <main class="main-view">
+    <div class="section-header">
+      <div class="section-header__left">
+        <div>
+          <div class="section-label">Task Management</div>
+          <h1 class="section-header__title">Operations Board</h1>
+        </div>
+        <span class="section-header__count">24 tasks</span>
+      </div>
+      <div>
+        <button class="section-header__btn">+ Add Task</button>
+        <button class="section-header__btn">⚡ Auto-Assign</button>
+      </div>
+    </div>
+
+    <!-- Kanban -->
+    <div class="kanban-board">
+      <!-- PENDING -->
+      <div class="kanban-column kanban-column--pending">
+        <div class="kanban-column__header">
+          <span>⏳ Pending</span>
+          <span class="kanban-column__count">7</span>
+        </div>
+        <div class="kanban-column__body">
+          <div class="task-card" style="animation-delay:.1s">
+            <div class="task-card__top">
+              <div class="priority-dot priority-dot--high"></div>
+              <span class="task-card__title">Lisa Torres escalation</span>
+            </div>
+            <div class="task-card__agent">
+              <div class="task-card__agent-avatar" style="background:var(--accent-red);color:var(--bg-base)">O</div>
+              <span class="task-card__agent-name">Orion</span>
+              <span class="task-card__date">31m ago</span>
+            </div>
+          </div>
+          <div class="task-card" style="animation-delay:.15s">
+            <div class="task-card__top">
+              <div class="priority-dot priority-dot--med"></div>
+              <span class="task-card__title">E-commerce batch #4 outreach</span>
+            </div>
+            <div class="task-card__agent">
+              <div class="task-card__agent-avatar" style="background:var(--accent-teal);color:var(--bg-base)">Z</div>
+              <span class="task-card__agent-name">Zara</span>
+              <span class="task-card__date">1h ago</span>
+            </div>
+          </div>
+          <div class="task-card" style="animation-delay:.2s">
+            <div class="task-card__top">
+              <div class="priority-dot priority-dot--low"></div>
+              <span class="task-card__title">SaaS market trends report</span>
+            </div>
+            <div class="task-card__agent">
+              <div class="task-card__agent-avatar" style="background:var(--accent-purple);color:var(--bg-base)">R</div>
+              <span class="task-card__agent-name">Rhea</span>
+              <span class="task-card__date">2h ago</span>
+            </div>
+          </div>
+          <div class="task-card" style="animation-delay:.25s">
+            <div class="task-card__top">
+              <div class="priority-dot priority-dot--med"></div>
+              <span class="task-card__title">Lead scoring model update</span>
+            </div>
+            <div class="task-card__agent">
+              <div class="task-card__agent-avatar" style="background:var(--accent-teal);color:var(--bg-base)">A</div>
+              <span class="task-card__agent-name">Atlas</span>
+              <span class="task-card__date">3h ago</span>
+            </div>
+          </div>
+          <div class="task-card" style="animation-delay:.3s">
+            <div class="task-card__top">
+              <div class="priority-dot priority-dot--high"></div>
+              <span class="task-card__title">OmniCorp pricing proposal</span>
+            </div>
+            <div class="task-card__agent">
+              <div class="task-card__agent-avatar" style="background:var(--accent-cyan);color:var(--bg-base)">S</div>
+              <span class="task-card__agent-name">Sara</span>
+              <span class="task-card__date">4h ago</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- IN PROGRESS -->
+      <div class="kanban-column kanban-column--inprogress">
+        <div class="kanban-column__header">
+          <span>▶ In Progress</span>
+          <span class="kanban-column__count">6</span>
+        </div>
+        <div class="kanban-column__body">
+          <div class="task-card" style="animation-delay:.15s">
+            <div class="task-card__top">
+              <div class="priority-dot priority-dot--high"></div>
+              <span class="task-card__title">Michael Chen proposal</span>
+            </div>
+            <div class="task-card__agent">
+              <div class="task-card__agent-avatar" style="background:var(--accent-cyan);color:var(--bg-base)">S</div>
+              <span class="task-card__agent-name">Sara</span>
+              <span class="task-card__date">12m ago</span>
+            </div>
+          </div>
+          <div class="task-card" style="animation-delay:.2s">
+            <div class="task-card__top">
+              <div class="priority-dot priority-dot--high"></div>
+              <span class="task-card__title">Sarah Johnson demo prep</span>
+            </div>
+            <div class="task-card__agent">
+              <div class="task-card__agent-avatar" style="background:var(--accent-purple);color:var(--bg-base)">N</div>
+              <span class="task-card__agent-name">Nova</span>
+              <span class="task-card__date">25m ago</span>
+            </div>
+          </div>
+          <div class="task-card" style="animation-delay:.25s">
+            <div class="task-card__top">
+              <div class="priority-dot priority-dot--med"></div>
+              <span class="task-card__title">FinTech market research</span>
+            </div>
+            <div class="task-card__agent">
+              <div class="task-card__agent-avatar" style="background:var(--accent-amber);color:var(--bg-base)">V</div>
+              <span class="task-card__agent-name">Vega</span>
+              <span class="task-card__date">35m ago</span>
+            </div>
+          </div>
+          <div class="task-card" style="animation-delay:.3s">
+            <div class="task-card__top">
+              <div class="priority-dot priority-dot--low"></div>
+              <span class="task-card__title">Competitor landscape analysis</span>
+            </div>
+            <div class="task-card__agent">
+              <div class="task-card__agent-avatar" style="background:var(--accent-purple);color:var(--bg-base)">R</div>
+              <span class="task-card__agent-name">Rhea</span>
+              <span class="task-card__date">48m ago</span>
+            </div>
+          </div>
+          <div class="task-card" style="animation-delay:.35s">
+            <div class="task-card__top">
+              <div class="priority-dot priority-dot--med"></div>
+              <span class="task-card__title">Lead enrichment batch #3</span>
+            </div>
+            <div class="task-card__agent">
+              <div class="task-card__agent-avatar" style="background:var(--accent-teal);color:var(--bg-base)">A</div>
+              <span class="task-card__agent-name">Atlas</span>
+              <span class="task-card__date">1h ago</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DONE -->
+      <div class="kanban-column kanban-column--done">
+        <div class="kanban-column__header">
+          <span>✓ Done</span>
+          <span class="kanban-column__count">8</span>
+        </div>
+        <div class="kanban-column__body">
+          <div class="task-card" style="animation-delay:.2s">
+            <div class="task-card__top">
+              <div class="priority-dot priority-dot--high"></div>
+              <span class="task-card__title">James Wilson deal won</span>
+            </div>
+            <div class="task-card__agent">
+              <div class="task-card__agent-avatar" style="background:var(--accent-blue);color:var(--bg-base)">L</div>
+              <span class="task-card__agent-name">Luna</span>
+              <span class="task-card__date">1h ago</span>
+            </div>
+          </div>
+          <div class="task-card" style="animation-delay:.25s">
+            <div class="task-card__top">
+              <div class="priority-dot priority-dot--med"></div>
+              <span class="task-card__title">Lead list enrichment batch #2</span>
+            </div>
+            <div class="task-card__agent">
+              <div class="task-card__agent-avatar" style="background:var(--accent-teal);color:var(--bg-base)">A</div>
+              <span class="task-card__agent-name">Atlas</span>
+              <span class="task-card__date">2h ago</span>
+            </div>
+          </div>
+          <div class="task-card" style="animation-delay:.3s">
+            <div class="task-card__top">
+              <div class="priority-dot priority-dot--low"></div>
+              <span class="task-card__title">E-commerce outreach batch #2</span>
+            </div>
+            <div class="task-card__agent">
+              <div class="task-card__agent-avatar" style="background:var(--accent-teal);color:var(--bg-base)">Z</div>
+              <span class="task-card__agent-name">Zara</span>
+              <span class="task-card__date">3h ago</span>
+            </div>
+          </div>
+          <div class="task-card" style="animation-delay:.35s">
+            <div class="task-card__top">
+              <div class="priority-dot priority-dot--low"></div>
+              <span class="task-card__title">Customer feedback analysis</span>
+            </div>
+            <div class="task-card__agent">
+              <div class="task-card__agent-avatar" style="background:var(--accent-amber);color:var(--bg-base)">V</div>
+              <span class="task-card__agent-name">Vega</span>
+              <span class="task-card__date">5h ago</span>
+            </div>
+          </div>
+          <div class="task-card" style="animation-delay:.4s">
+            <div class="task-card__top">
+              <div class="priority-dot priority-dot--med"></div>
+              <span class="task-card__title">API integration health check</span>
+            </div>
+            <div class="task-card__agent">
+              <div class="task-card__agent-avatar" style="background:var(--accent-blue);color:var(--bg-base)">L</div>
+              <span class="task-card__agent-name">Luna</span>
+              <span class="task-card__date">6h ago</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BLOCKED -->
+      <div class="kanban-column kanban-column--blocked">
+        <div class="kanban-column__header">
+          <span>⚠ Blocked</span>
+          <span class="kanban-column__count">2</span>
+        </div>
+        <div class="kanban-column__body">
+          <div class="task-card" style="animation-delay:.25s">
+            <div class="task-card__top">
+              <div class="priority-dot priority-dot--high"></div>
+              <span class="task-card__title">Lisa Torres — needs human escalation</span>
+            </div>
+            <div class="task-card__agent">
+              <div class="task-card__agent-avatar" style="background:var(--accent-red);color:var(--bg-base)">O</div>
+              <span class="task-card__agent-name">Orion</span>
+              <span class="task-card__date">31m ago</span>
+            </div>
+          </div>
+          <div class="task-card" style="animation-delay:.3s">
+            <div class="task-card__top">
+              <div class="priority-dot priority-dot--high"></div>
+              <span class="task-card__title">DeepSeek API rate limit</span>
+            </div>
+            <div class="task-card__agent">
+              <div class="task-card__agent-avatar" style="background:var(--accent-amber);color:var(--bg-base)">V</div>
+              <span class="task-card__agent-name">Vega</span>
+              <span class="task-card__date">45m ago</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CANCELLED -->
+      <div class="kanban-column kanban-column--cancelled">
+        <div class="kanban-column__header">
+          <span>✕ Cancelled</span>
+          <span class="kanban-column__count">1</span>
+        </div>
+        <div class="kanban-column__body">
+          <div class="task-card" style="animation-delay:.3s">
+            <div class="task-card__top">
+              <div class="priority-dot priority-dot--low"></div>
+              <span class="task-card__title">Cold email campaign v1</span>
+            </div>
+            <div class="task-card__agent">
+              <div class="task-card__agent-avatar" style="background:var(--accent-teal);color:var(--bg-base)">Z</div>
+              <span class="task-card__agent-name">Zara</span>
+              <span class="task-card__date">1d ago</span>
+            </div>
+          </div>
+          <div style="text-align:center;padding:20px 0;font-size:11px;color:var(--text-disabled)">No more cancelled tasks</div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

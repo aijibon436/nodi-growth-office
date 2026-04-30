@@ -1,0 +1,1 @@
+Hi [Name], we built an AI for study abroad agencies in Bangladesh that automatically handles student IELTS and tuition fee inquiries 24/7 so your team can focus on admissions. Would you be open to a quick 5-minute call this week to see how it works?
